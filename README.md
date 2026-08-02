@@ -41,7 +41,10 @@ top of [`herdr-nvim-nav.c`](herdr-nvim-nav.c) for the measurements.
 
 - **herdr** ≥ 0.7.0
 - **Neovim** (0.9+ recommended, for `vim.uv`)
-- A C compiler (`cc` / `clang` / `gcc`)
+- A C compiler (`cc` / `clang` / `gcc`) — used by the install-time build. GitHub
+  `herdr plugin install` runs it for you; only a local `plugin link` needs it on hand.
+- **christoomey/vim-tmux-navigator** — only if you run Neovim under tmux
+  (`with_tmux`); herdr-only setups don't need it.
 - macOS or Linux
 
 ## Install
@@ -160,19 +163,21 @@ require('herdr-nvim-nav').setup({
 
 ## Configuration
 
-Both halves honour these environment variables, with sensible fallbacks:
+Both halves honour these environment variables. The Neovim half also takes the
+matching `setup()` options above, which win over the environment when set; the C
+action reads the environment only.
 
-| Variable | Used by | Default |
-| --- | --- | --- |
-| `HERDR_SOCKET_PATH` | C, lua | `~/.config/herdr/herdr.sock` |
-| `XDG_CACHE_HOME` | C, lua | `~/.cache` (marker directory root) |
-| `HERDR_BIN_PATH` | lua | `herdr` on `$PATH` (CLI fallback) |
-| `HERDR_PANE_ID` | C, lua | set by herdr per pane |
+| Variable | `setup()` option | Used by | Default |
+| --- | --- | --- | --- |
+| `HERDR_SOCKET_PATH` | `socket_path` | C, lua | `~/.config/herdr/herdr.sock` |
+| `XDG_CACHE_HOME` | `cache_dir` | C, lua | `~/.cache` (marker directory root) |
+| `HERDR_BIN_PATH` | `herdr_bin` | lua | `herdr` on `$PATH` (CLI fallback) |
+| `HERDR_PANE_ID` | — | C, lua | set by herdr per pane |
 
 ## Troubleshooting
 
 - **Keys move panes but never reach Neovim.** The marker isn't being written —
-  confirm the Neovim half is loaded and that `HERDR_PANE_ID` is set in the pane
+  confirm `require('herdr-nvim-nav').setup()` ran and that `HERDR_PANE_ID` is set in the pane
   (`echo $HERDR_PANE_ID`). Check that `$XDG_CACHE_HOME/herdr/nvim-panes/` gets a
   file while Neovim is focused.
 - **Nothing happens at all.** herdr records the action's stderr and exit code —
