@@ -10,7 +10,7 @@ platforms = ["macos", "linux"]
 # when it owns the focused pane, otherwise move herdr's pane focus.
 #
 # The "is this Neovim?" answer comes from a marker file that Neovim itself
-# maintains (see lua/plugins/tmux-navigator.lua), so no second process is needed
+# maintains (see the Neovim half, lua/herdr-nvim-nav/), so no second process is needed
 # to find out. The action is a small C binary rather than a shell script for the
 # same reason: herdr has to fork/exec something (2.4ms here), and `sh` plus the
 # herdr binary added ~8ms on top of 0.3ms of actual socket work.
@@ -25,8 +25,8 @@ platforms = ["macos", "linux"]
 # reload-config` re-reads config.toml, not plugin manifests.
 #
 # Keys are bound in ~/.config/herdr/config.toml as type = "plugin_action",
-# command = "herdr-nvim-nav.<id>". The Neovim half lives in nvim/lua/plugins/. See the
-# README for the full walkthrough.
+# command = "herdr-nvim-nav.<id>". The Neovim half is the lua/herdr-nvim-nav/
+# module -- see the README for the full walkthrough.
 
 [[build]]
 command = ["cc", "-O2", "-o", "herdr-nvim-nav", "herdr-nvim-nav.c"]

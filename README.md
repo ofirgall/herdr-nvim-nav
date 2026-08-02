@@ -102,23 +102,61 @@ Then reload: `herdr server reload-config`.
 
 ### 3. Install the Neovim half
 
-Copy [`nvim/lua/plugins/tmux-navigator.lua`](nvim/lua/plugins/tmux-navigator.lua)
-into your Neovim config. It is written as a [lazy.nvim] spec; if you use a
-different plugin manager, adapt the outer table but keep the `config` function
-as-is.
+The Neovim side is a plugin-manager-agnostic module
+([`lua/herdr-nvim-nav/init.lua`](lua/herdr-nvim-nav/init.lua)). Install it like
+any Neovim plugin and call `setup()`. It maintains the pane marker the herdr
+action reads, and maps `<C-h/j/k/l>` (plus the arrow variants) to move within
+Neovim's splits, falling through to herdr — or to tmux when running under tmux.
 
-It does two things:
+**lazy.nvim:**
 
-1. maintains the pane marker file that the herdr action reads, and
-2. maps `<C-h/j/k/l>` (and the arrow variants) to move within Neovim's splits,
-   falling through to herdr — or to `vim-tmux-navigator` when running under tmux
-   instead.
+```lua
+{
+  'aimdevlee/herdr-nvim-nav',
+  dependencies = { 'christoomey/vim-tmux-navigator' }, -- omit if with_tmux = false
+  config = function()
+    require('herdr-nvim-nav').setup()
+  end,
+}
+```
 
-The `christoomey/vim-tmux-navigator` dependency is only used for the tmux
-fallback. If you never run Neovim under tmux, you can drop that dependency and
-the `TmuxNavigate*` branch.
+**packer:**
 
-[lazy.nvim]: https://github.com/folke/lazy.nvim
+```lua
+use {
+  'aimdevlee/herdr-nvim-nav',
+  requires = { 'christoomey/vim-tmux-navigator' }, -- omit if with_tmux = false
+  config = function() require('herdr-nvim-nav').setup() end,
+}
+```
+
+**Manual** (any runtimepath): drop `lua/herdr-nvim-nav/` on your runtimepath and
+`require('herdr-nvim-nav').setup{ with_tmux = false }` from your init.
+
+#### tmux fallback
+
+`christoomey/vim-tmux-navigator` is used **only** when Neovim runs under tmux
+(not herdr). `with_tmux` is auto-detected from `$TMUX`, so tmux users need no
+config. If you never run Neovim under tmux, drop the dependency and set
+`with_tmux = false` — nothing tmux-related is loaded.
+
+#### Options
+
+```lua
+require('herdr-nvim-nav').setup({
+  with_tmux = nil,          -- nil = auto-detect $TMUX; true/false to force
+  keymaps = {               -- lhs list per direction; {} disables a direction
+    left  = { '<C-h>', '<C-Left>' },
+    down  = { '<C-j>', '<C-Down>' },
+    up    = { '<C-k>', '<C-Up>' },
+    right = { '<C-l>', '<C-Right>' },
+  },
+  socket_path = nil,        -- default: $HERDR_SOCKET_PATH or ~/.config/herdr/herdr.sock
+  cache_dir = nil,          -- default: $XDG_CACHE_HOME or ~/.cache
+  herdr_bin = nil,          -- default: $HERDR_BIN_PATH or "herdr"
+  socket_timeout_ms = 150,
+})
+```
 
 ## Configuration
 
