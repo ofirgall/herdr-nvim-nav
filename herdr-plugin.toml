@@ -15,19 +15,22 @@ platforms = ["macos", "linux"]
 # same reason: herdr has to fork/exec something (2.4ms here), and `sh` plus the
 # herdr binary added ~8ms on top of 0.3ms of actual socket work.
 #
-# Setup. The compiled binary is a build artifact and is not committed, so build
-# it, then register the plugin with herdr:
+# The compiled binary is a build artifact and is not committed. On GitHub
+# `herdr plugin install` the [[build]] command below compiles it automatically
+# before herdr registers the plugin. For a local `herdr plugin link` checkout,
+# build commands are skipped -- run `make` (or the cc line) yourself first.
 #
-#   cc -O2 -o herdr-nvim-nav herdr-nvim-nav.c
-#   herdr plugin link /path/to/herdr-nvim-nav
-#
-# Editing herdr-nvim-nav.c needs only the rebuild. Editing this manifest needs the link
-# re-run (`herdr plugin unlink herdr-nvim-nav` first) for herdr to pick the change up;
-# `herdr server reload-config` re-reads config.toml, not plugin manifests.
+# Editing herdr-nvim-nav.c needs only a rebuild. Editing this manifest needs the
+# install/link re-run for herdr to pick the change up; `herdr server
+# reload-config` re-reads config.toml, not plugin manifests.
 #
 # Keys are bound in ~/.config/herdr/config.toml as type = "plugin_action",
 # command = "herdr-nvim-nav.<id>". The Neovim half lives in nvim/lua/plugins/. See the
 # README for the full walkthrough.
+
+[[build]]
+command = ["cc", "-O2", "-o", "herdr-nvim-nav", "herdr-nvim-nav.c"]
+platforms = ["macos", "linux"]
 
 [[actions]]
 id = "left"

@@ -46,20 +46,30 @@ top of [`herdr-nvim-nav.c`](herdr-nvim-nav.c) for the measurements.
 
 ## Install
 
-### 1. Build and register the herdr action
+### 1. Install the herdr action
+
+**From GitHub (recommended):**
+
+```sh
+herdr plugin install aimdevlee/herdr-nvim-nav
+```
+
+The manifest's `[[build]]` command compiles the C binary during install, so
+there's no separate build step. Pin a version with `--ref <tag|sha>`.
+
+**From a local checkout** (for development):
 
 ```sh
 git clone https://github.com/aimdevlee/herdr-nvim-nav
 cd herdr-nvim-nav
 make                                  # produces ./herdr-nvim-nav
-herdr plugin link "$PWD"              # register the plugin with herdr
+herdr plugin link "$PWD"              # link — build commands are NOT run
 ```
 
-The compiled `herdr-nvim-nav` binary is a build artifact and is not committed — rebuild
-it after each clone or `git pull` that touches `herdr-nvim-nav.c`. Re-running
-`herdr plugin link` is only needed after editing `herdr-plugin.toml`
-(`herdr plugin unlink herdr-nvim-nav` first); `herdr server reload-config` re-reads
-`config.toml`, not plugin manifests.
+`herdr plugin link` skips `[[build]]`, so build with `make` yourself first, and
+rebuild after any `git pull` that touches `herdr-nvim-nav.c`. The compiled
+binary is a build artifact and is not committed. `herdr server reload-config`
+re-reads `config.toml`, not plugin manifests.
 
 ### 2. Bind the keys in herdr
 
