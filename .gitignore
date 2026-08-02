@@ -1,0 +1,8 @@
+# Build artifact -- rebuild with `make` or `cc -O2 -o herdr-nvim-nav herdr-nvim-nav.c`
+/herdr-nvim-nav
+
+# herdr records absolute paths here when it links the plugin
+plugins.json
+
+# macOS
+.DS_Store
