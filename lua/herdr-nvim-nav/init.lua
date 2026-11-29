@@ -33,6 +33,9 @@ local defaults = {
   cache_dir = nil, -- default: $XDG_CACHE_HOME or ~/.cache
   herdr_bin = nil, -- default: $HERDR_BIN_PATH or "herdr" on $PATH
   socket_timeout_ms = 150,
+  -- herdr-app (Herdr 2): default $HERDR_APP_HOME, else ~/.config/herdr-app.
+  app_home = nil,
+  app_bin = nil, -- default: "herdr-app" on $PATH
 }
 
 ---@param opts table|nil
@@ -54,6 +57,9 @@ function M.setup(opts)
   -- it once instead of reading the environment on every keystroke.
   local herdr_pane = vim.env.HERDR_PANE_ID
   local in_herdr = herdr_pane ~= nil and herdr_pane ~= ''
+  -- Herdr 2: the desktop app (herdr-app) runs terminals in herdr-core, which
+  -- sets HC_TERMINAL_ID. The app moves focus from its own focused pane.
+  local in_herdr_app = not in_herdr and vim.env.HC_TERMINAL_ID ~= nil and vim.env.HC_TERMINAL_ID ~= ''
 
   local use_tmux = opts.with_tmux
   if use_tmux == nil then
@@ -173,8 +179,30 @@ function M.setup(opts)
     }) .. '\n'
   end
 
+  -- herdr-app's control socket: `$HERDR_APP_HOME/herdr-app.sock`.
+  local app_home = opts.app_home
+  if app_home == nil or app_home == '' then
+    app_home = vim.env.HERDR_APP_HOME
+  end
+  if app_home == nil or app_home == '' then
+    local config = vim.env.XDG_CONFIG_HOME
+    if config == nil or config == '' then
+      config = vim.env.HOME .. '/.config'
+    end
+    app_home = config .. '/herdr-app'
+  end
+  local app_socket = app_home .. '/herdr-app.sock'
+  local app_bin = opts.app_bin
+  if app_bin == nil or app_bin == '' then
+    app_bin = 'herdr-app'
+  end
+  local APP_PAYLOAD = {}
+  for _, d in ipairs(DIRECTIONS) do
+    APP_PAYLOAD[d] = vim.json.encode({ ['do'] = 'pane.go', args = { direction = d } }) .. '\n'
+  end
+
   ---@return boolean reached  false means fall back to the CLI
-  local function focus_via_socket(dir)
+  local function send_via_socket(path, payload)
     local pipe = uv.new_pipe(false)
     if not pipe then
       return false
@@ -183,14 +211,14 @@ function M.setup(opts)
     -- nil = still in flight; true/false = the reply arrived (or the connection
     -- failed). vim.wait polls this until it stops being nil or we time out.
     local reached = nil
-    pipe:connect(socket, function(cerr)
+    pipe:connect(path, function(cerr)
       if cerr then
         reached = false
       else
         pipe:read_start(function(rerr, data)
           reached = not rerr and data ~= nil
         end)
-        pipe:write(FOCUS_PAYLOAD[dir])
+        pipe:write(payload)
       end
     end)
 
@@ -210,8 +238,12 @@ function M.setup(opts)
 
     -- At a split edge: cross into the surrounding multiplexer.
     if in_herdr then
-      if not focus_via_socket(dir) then
+      if not send_via_socket(socket, FOCUS_PAYLOAD[dir]) then
         vim.fn.system({ herdr_bin, 'pane', 'focus', '--direction', dir, '--current' })
+      end
+    elseif in_herdr_app then
+      if not send_via_socket(app_socket, APP_PAYLOAD[dir]) then
+        vim.fn.system({ app_bin, 'do', 'pane.go', '--direction', dir })
       end
     elseif use_tmux then
       -- Requires christoomey/vim-tmux-navigator. Only reached under tmux.
