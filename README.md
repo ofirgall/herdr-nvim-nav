@@ -161,6 +161,15 @@ require('herdr-nvim-nav').setup({
 })
 ```
 
+#### OSC 7501 status forwarding
+
+Inside a herdr-core terminal (`HC_TERMINAL_ID` set), `setup()` also forwards
+OSC 7501 agent status emitted by a `:terminal` buffer to the outer terminal
+(`TermRequest` + `nvim_ui_send`), so an agent running in Neovim still shows its
+status. When that buffer closes, `OSC 7501;state=clear` is sent. Requires
+Neovim 0.12+; on older versions it warns once and does nothing. Outside herdr-core
+it registers nothing.
+
 ## Configuration
 
 Both halves honour these environment variables. The Neovim half also takes the

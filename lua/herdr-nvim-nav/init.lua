@@ -134,6 +134,9 @@ function M.setup(opts)
     end
   end
 
+  -- Forward agents' OSC 7501 status out of :terminal buffers (herdr-core only).
+  require('herdr-nvim-nav.status_forward').setup()
+
   claim_marker()
   vim.api.nvim_create_autocmd('VimResume', { callback = claim_marker })
   vim.api.nvim_create_autocmd({ 'VimSuspend', 'VimLeavePre' }, { callback = release_marker })
