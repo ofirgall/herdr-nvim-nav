@@ -9,6 +9,8 @@ local M = {}
 
 local CLEAR = '\27]7501;state=clear\27\\'
 local ST = '\27\\'
+-- What herdr-core answers to the `OSC 7501 ; ?` probe (ghostty stream_terminal).
+local PROBE_REPLY = '\27]7501;?:states=idle,working,done,blocked,error:kinds=permission,question,auth'
 
 local warned = false
 
@@ -38,8 +40,19 @@ function M.setup()
       if type(seq) ~= 'string' or not seq:find('^\27%]7501;') then
         return
       end
+      local terminator = ev.data.terminator or ST
+      -- Agents (Claude Code) probe with `OSC 7501 ; ?` and report status only if
+      -- answered. Nothing answers inside the :terminal, and forwarding the probe
+      -- would land herdr's reply in Neovim's input. Answer it here instead.
+      if seq:find('^\27%]7501;%?') then
+        local chan = vim.bo[ev.buf].channel
+        if chan and chan > 0 then
+          vim.api.nvim_chan_send(chan, PROBE_REPLY .. terminator)
+        end
+        return
+      end
       vim.b[ev.buf].herdr_7501 = true
-      vim.api.nvim_ui_send(seq .. (ev.data.terminator or ST))
+      vim.api.nvim_ui_send(seq .. terminator)
     end,
   })
 
